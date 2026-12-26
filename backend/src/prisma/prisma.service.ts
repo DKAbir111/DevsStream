@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { config } from '../config.js';
 import { type Prisma, PrismaClient } from '../generated/prisma/client.js';
@@ -6,7 +6,7 @@ import { type Prisma, PrismaClient } from '../generated/prisma/client.js';
 export type Transaction = Prisma.TransactionClient;
 
 @Injectable()
-export class PrismaService extends PrismaClient {
+export class PrismaService extends PrismaClient implements OnApplicationShutdown {
   constructor() {
     const logger = new Logger(PrismaService.name);
     super({
@@ -22,5 +22,9 @@ export class PrismaService extends PrismaClient {
       // wait longer when many people book
       transactionOptions: { maxWait: 20_000, timeout: 20_000 },
     });
+  }
+
+  async onApplicationShutdown() {
+    await this.$disconnect();
   }
 }

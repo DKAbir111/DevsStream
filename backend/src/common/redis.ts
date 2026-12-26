@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { Redis } from 'ioredis';
 
 @Injectable()
-export class RedisService {
+export class RedisService implements OnApplicationShutdown {
   readonly client = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379');
 
   // use saved data, or load and save it
@@ -15,5 +15,9 @@ export class RedisService {
     const text = JSON.stringify(value);
     await this.client.set(key, text, 'EX', seconds);
     return JSON.parse(text) as T;
+  }
+
+  onApplicationShutdown() {
+    this.client.disconnect();
   }
 }
