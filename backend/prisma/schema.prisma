@@ -1,22 +1,264 @@
 generator client {
-    provider = "prisma-client"
-    output   = "../src/generated/prisma"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
-    provider = "postgresql"
+  provider = "postgresql"
 }
 
 enum Role {
-    CUSTOMER
-    ORGANIZER
+  CUSTOMER
+  ORGANIZER
 }
 
 model User {
-    id           Int      @id @default(autoincrement())
-    email        String   @unique
-    name         String
-    passwordHash String
-    role         Role     @default(CUSTOMER)
-    createdAt    DateTime @default(now())
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  events       Event[]
+  bookings     Booking[]
+}
+
+// money is in poisha
+enum EventStatus {
+  DRAFT
+  ON_SALE
+  CLOSED
+}
+
+enum PromotionKind {
+  EARLY_BIRD
+  GROUP
+  COUPON
+}
+
+enum BookingStatus {
+  HELD
+  EXPIRED
+  PAID
+  REFUND_DUE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  MISMATCH
+  REFUND_DUE
+}
+
+enum RefundReason {
+  CANCELLATION
+  LATE_PAYMENT
+  DUPLICATE_PAYMENT
+}
+
+enum WebhookOutcome {
+  APPLIED
+  DUPLICATE
+  IGNORED
+  AMOUNT_MISMATCH
+  REFUND_DUE
+  UNKNOWN_PAYMENT
+}
+
+model Event {
+  id            Int         @id @default(autoincrement())
+  organizerId   Int         @map("organizer_id")
+  name          String
+  venue         String
+  startsAt      DateTime    @map("starts_at") @db.Timestamptz(3)
+  status        EventStatus @default(DRAFT)
+  maxSeats      Int         @default(6) @map("max_seats_per_booking")
+  holdMinutes   Int         @default(8) @map("hold_minutes")
+  serviceFeeBps Int         @default(250) @map("service_fee_bps") // 250 basis points = 2.5%
+  serviceFeeMin Int         @default(4000) @map("service_fee_min")
+  serviceFeeMax Int         @default(15000) @map("service_fee_max")
+  vatBps        Int         @default(500) @map("vat_bps")
+  seatVersion   Int         @default(0) @map("seat_version")
+
+  organizer    User          @relation(fields: [organizerId], references: [id])
+  sections     Section[]
+  rows         SeatRow[]
+  promotions   Promotion[]
+  bookings     Booking[]
+  bookingSeats BookingSeat[]
+  payments     Payment[]
+
+  @@map("events")
+}
+
+model Section {
+  id        Int    @id @default(autoincrement())
+  eventId   Int    @map("event_id")
+  name      String
+  price     Int    @map("price_poisha")
+  sortOrder Int    @map("sort_order")
+
+  event        Event         @relation(fields: [eventId], references: [id])
+  rows         SeatRow[]
+  bookingSeats BookingSeat[]
+
+  @@unique([eventId, name])
+  @@map("sections")
+}
+
+model SeatRow {
+  id        Int    @id @default(autoincrement())
+  eventId   Int    @map("event_id")
+  sectionId Int    @map("section_id")
+  label     String
+
+  event   Event   @relation(fields: [eventId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  seats   Seat[]
+
+  @@unique([eventId, label])
+  @@map("seat_rows")
+}
+
+model Seat {
+  id     Int @id @default(autoincrement())
+  rowId  Int @map("row_id")
+  number Int
+
+  row          SeatRow       @relation(fields: [rowId], references: [id])
+  bookingSeats BookingSeat[]
+
+  @@unique([rowId, number])
+  @@map("seats")
+}
+
+model Promotion {
+  id           Int           @id @default(autoincrement())
+  eventId      Int           @map("event_id")
+  code         String // P1, P2, P3
+  kind         PromotionKind
+  percentBps   Int           @map("percent_bps")
+  sectionNames String[]      @map("section_names") // EARLY_BIRD: which sections
+  minSeats     Int?          @map("min_seats") // GROUP
+  couponCode   String?       @map("coupon_code") // COUPON
+  minSubtotal  Int?          @map("min_subtotal") // COUPON
+  maxDiscount  Int?          @map("max_discount") // COUPON
+  endsAt       DateTime?     @map("ends_at") @db.Timestamptz(3)
+
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, code])
+  @@map("promotions")
+}
+
+model Booking {
+  id              Int           @id @default(autoincrement())
+  userId          Int           @map("user_id")
+  eventId         Int           @map("event_id")
+  status          BookingStatus @default(HELD)
+  idempotencyKey  String        @map("idempotency_key")
+  requestBody     String        @map("request_body")
+  coupon          String?
+  gross           Int
+  earlyBird       Int           @map("early_bird")
+  subtotal        Int
+  discount        Int
+  discountCode    String?       @map("discount_code")
+  serviceFee      Int           @map("service_fee")
+  vat             Int
+  payable         Int
+  createdAt       DateTime      @map("created_at") @db.Timestamptz(3)
+  expiresAt       DateTime      @map("expires_at") @db.Timestamptz(3)
+  paidAt          DateTime?     @map("paid_at") @db.Timestamptz(3)
+  ticketsIssuedAt DateTime?     @map("tickets_issued_at") @db.Timestamptz(3)
+
+  user     User          @relation(fields: [userId], references: [id])
+  event    Event         @relation(fields: [eventId], references: [id])
+  seats    BookingSeat[]
+  payments Payment[]
+  refunds  Refund[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, id(sort: Desc)], map: "bookings_by_user")
+  @@map("bookings")
+}
+
+model BookingSeat {
+  id          Int       @id @default(autoincrement())
+  bookingId   Int       @map("booking_id")
+  seatId      Int       @map("seat_id")
+  eventId     Int       @map("event_id")
+  sectionId   Int       @map("section_id")
+  price       Int
+  earlyBird   Int       @map("early_bird")
+  netPrice    Int       @map("net_price")
+  active      Boolean   @default(true)
+  soldAt      DateTime? @map("sold_at") @db.Timestamptz(3)
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  refund      Int       @default(0)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  seat    Seat    @relation(fields: [seatId], references: [id])
+  event   Event   @relation(fields: [eventId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  ticket  Ticket?
+
+  @@unique([bookingId, seatId])
+  @@map("booking_seats")
+}
+
+model Payment {
+  id         Int           @id @default(autoincrement())
+  bookingId  Int           @map("booking_id")
+  eventId    Int           @map("event_id")
+  paymentRef String        @unique @map("payment_ref")
+  amount     Int
+  status     PaymentStatus @default(PENDING)
+  problem    String?
+  createdAt  DateTime      @map("created_at") @db.Timestamptz(3)
+
+  booking Booking  @relation(fields: [bookingId], references: [id])
+  event   Event    @relation(fields: [eventId], references: [id])
+  refunds Refund[]
+
+  @@map("payments")
+}
+
+model Refund {
+  id        Int          @id @default(autoincrement())
+  bookingId Int          @map("booking_id")
+  paymentId Int          @map("payment_id")
+  reason    RefundReason
+  amount    Int
+  createdAt DateTime     @map("created_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@map("refunds")
+}
+
+model Ticket {
+  id            Int      @id @default(autoincrement())
+  bookingSeatId Int      @unique @map("booking_seat_id")
+  code          String   @unique
+  createdAt     DateTime @map("created_at") @db.Timestamptz(3)
+
+  bookingSeat BookingSeat @relation(fields: [bookingSeatId], references: [id])
+
+  @@map("tickets")
+}
+
+model WebhookEvent {
+  id         Int            @id @default(autoincrement())
+  eventId    String         @map("event_id")
+  type       String
+  paymentRef String         @map("payment_ref")
+  rawBody    String         @map("raw_body")
+  outcome    WebhookOutcome
+  receivedAt DateTime       @map("received_at") @db.Timestamptz(3)
+
+  @@map("webhook_events")
 }
