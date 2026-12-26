@@ -1,10 +1,13 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller.js';
-import { AuthService } from './auth.service.js';
+import { AuthGuard } from './auth.guard.js';
 import { SessionService } from './session.service.js';
 
+@Global()
 @Module({
-  providers: [AuthService, SessionService],
   controllers: [AuthController],
+  providers: [SessionService, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [SessionService],
 })
 export class AuthModule {}
