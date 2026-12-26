@@ -7,9 +7,10 @@ import { AuthModule } from './auth/auth.module.js';
 import { CommonModule } from './common/common.module.js';
 import { LiveModule } from './live/live.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
+import { EventsModule } from './events/events.module.js';
 
 @Module({
-  imports: [CommonModule, PrismaModule, UsersModule, AuthModule, LiveModule, BookingsModule],
+  imports: [CommonModule, PrismaModule, UsersModule, AuthModule, LiveModule, EventsModule, BookingsModule],
   controllers: [AppController],
   providers: [AppService],
 })
