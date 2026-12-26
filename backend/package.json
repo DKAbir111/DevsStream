@@ -12,6 +12,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
+    "seed": "tsc -p tsconfig.build.json --incremental false && node dist/scripts/seed.js",
     "start:worker": "node dist/worker.js",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
