@@ -14,3 +14,5 @@ coverage/
 # Mac files and logs
 .DS_Store
 *.log
+
+backend/src/generated/
