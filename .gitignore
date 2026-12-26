@@ -1,0 +1,16 @@
+# installed packages
+node_modules/
+
+# generated files
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# secrets
+.env
+.env.local
+
+# Mac files and logs
+.DS_Store
+*.log
