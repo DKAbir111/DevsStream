@@ -7,6 +7,7 @@
 @theme {
   --color-paper: #f7f8f6;
   --color-ink: #102924;
+  --color-mist: #c3d3cc;
   --color-soft: #50655f;
   --color-line: #dfe6e2;
   --color-leaf: #0b6b53;
@@ -28,10 +29,29 @@ body {
   .button {
     @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-leaf px-6 font-semibold text-white transition-colors hover:bg-ink disabled:cursor-not-allowed disabled:bg-soft;
   }
+  .button-quiet {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-[#7d9088] bg-white px-5 font-semibold transition-colors hover:border-ink disabled:cursor-not-allowed disabled:border-line disabled:text-soft;
+  }
+  .button-light {
+    @apply inline-flex min-h-12 items-center justify-center rounded-full bg-marigold px-7 font-bold text-ink transition-colors hover:bg-white;
+  }
+  .card {
+    @apply min-w-0 rounded-3xl border border-line bg-white p-5 sm:p-7;
+  }
   .field {
     @apply min-h-12 w-full rounded-xl border border-[#7d9088] bg-white px-4 font-normal transition-colors hover:border-ink;
   }
   .link {
     @apply cursor-pointer font-semibold text-leaf underline underline-offset-4 hover:text-ink;
+  }
+  .table th {
+    @apply border-b border-line px-2 py-3 text-left text-sm font-semibold text-soft;
+  }
+  .table td {
+    @apply border-b border-line px-2 py-3;
+  }
+  /* seats on hold */
+  .stripes {
+    background: repeating-linear-gradient(135deg, #fff 0 4px, #c3d0ca 4px 7px);
   }
 }
