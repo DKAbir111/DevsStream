@@ -161,4 +161,4 @@ The photos in `frontend/images` were generated with AI (OpenAI Codex). They do n
 
 ## Hours spent
 
-TODO: write your real number of hours here.
+About 20 hours.
