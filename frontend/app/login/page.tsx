@@ -21,8 +21,8 @@ export default function LoginPage() {
     setSending(true);
     setError(null);
     try {
-      await api<User>(isNew ? '/auth/register' : '/auth/login', { method: 'POST', body });
-      goNext();
+      const user = await api<User>(isNew ? '/auth/register' : '/auth/login', { method: 'POST', body });
+      goNext(user);
     } catch (problem) {
       setError(errorMessage(problem));
       setSending(false);
@@ -97,8 +97,9 @@ function PasswordField({ isNew }: { isNew: boolean }) {
 }
 
 // go back to the page that asked for login
-function goNext() {
+function goNext(user: User) {
   const next = new URLSearchParams(window.location.search).get('next') ?? '';
   // only pages of this site
-  window.location.replace(/^\/[a-z]/i.test(next) ? next : '/');
+  if (/^\/[a-z]/i.test(next)) return window.location.replace(next);
+  window.location.replace(user.role === 'ORGANIZER' ? '/organizer' : '/');
 }
