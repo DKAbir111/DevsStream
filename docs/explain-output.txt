@@ -1,0 +1,866 @@
+# BEFORE: without the report indexes
+
+## Daily sales, 92 days
+
+Sort (actual time=143.473..143.479 rows=92 loops=1)
+  Sort Key: (to_char(day.day, 'YYYY-MM-DD'::text))
+  Sort Method: quicksort  Memory: 29kB
+  Buffers: shared hit=3278, temp read=2 written=2
+  ->  Hash Left Join (actual time=142.884..143.390 rows=92 loops=1)
+        Hash Cond: (day.day = sales.paid_day)
+        Buffers: shared hit=3278, temp read=2 written=2
+        ->  Function Scan on generate_series day (actual time=13.740..13.747 rows=92 loops=1)
+        ->  Hash (actual time=128.881..128.882 rows=80 loops=1)
+              Buckets: 131072  Batches: 2  Memory Usage: 1027kB
+              Buffers: shared hit=3278
+              ->  Subquery Scan on sales (actual time=128.174..128.659 rows=80 loops=1)
+                    Buffers: shared hit=3278
+                    ->  HashAggregate (actual time=128.169..128.645 rows=80 loops=1)
+                          Group Key: date_trunc('day'::text, (bookings.paid_at AT TIME ZONE 'Asia/Dhaka'::text))
+                          Batches: 1  Memory Usage: 3097kB
+                          Buffers: shared hit=3278
+                          ->  Seq Scan on bookings (actual time=0.045..97.316 rows=200000 loops=1)
+                                Filter: ((paid_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (paid_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                Buffers: shared hit=3278
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.366 ms
+Execution Time: 145.675 ms
+
+## Daily sales, 7 days
+
+Sort (actual time=30.510..30.514 rows=7 loops=1)
+  Sort Key: (to_char(day.day, 'YYYY-MM-DD'::text))
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=3278
+  ->  Hash Left Join (actual time=30.481..30.489 rows=7 loops=1)
+        Hash Cond: (day.day = sales.paid_day)
+        Buffers: shared hit=3278
+        ->  Function Scan on generate_series day (actual time=0.007..0.009 rows=7 loops=1)
+        ->  Hash (actual time=30.413..30.414 rows=7 loops=1)
+              Buckets: 32768  Batches: 1  Memory Usage: 257kB
+              Buffers: shared hit=3278
+              ->  Subquery Scan on sales (actual time=30.276..30.373 rows=7 loops=1)
+                    Buffers: shared hit=3278
+                    ->  HashAggregate (actual time=30.275..30.371 rows=7 loops=1)
+                          Group Key: date_trunc('day'::text, (bookings.paid_at AT TIME ZONE 'Asia/Dhaka'::text))
+                          Batches: 1  Memory Usage: 793kB
+                          Buffers: shared hit=3278
+                          ->  Seq Scan on bookings (actual time=17.002..28.062 rows=17500 loops=1)
+                                Filter: ((paid_at >= '2026-11-30 18:00:00+00'::timestamp with time zone) AND (paid_at < '2026-12-07 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                Rows Removed by Filter: 182500
+                                Buffers: shared hit=3278
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.139 ms
+Execution Time: 30.814 ms
+
+## Sections, 92 days
+
+Sort (actual time=226.819..234.850 rows=3 loops=1)
+  Sort Key: c.sort_order
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=8603
+  ->  Merge Left Join (actual time=226.737..234.826 rows=3 loops=1)
+        Merge Cond: (c.id = booking_seats_1.section_id)
+        Buffers: shared hit=8603
+        ->  Merge Left Join (actual time=181.784..181.981 rows=3 loops=1)
+              Merge Cond: (c.id = booking_seats.section_id)
+              Buffers: shared hit=5179
+              ->  Merge Join (actual time=110.262..110.399 rows=3 loops=1)
+                    Merge Cond: (c.id = r.section_id)
+                    Buffers: shared hit=1755
+                    ->  Sort (actual time=0.041..0.043 rows=3 loops=1)
+                          Sort Key: c.id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on sections c (actual time=0.020..0.022 rows=3 loops=1)
+                                Filter: (event_id = 1)
+                                Buffers: shared hit=1
+                    ->  Finalize GroupAggregate (actual time=110.216..110.347 rows=3 loops=1)
+                          Group Key: r.section_id
+                          Buffers: shared hit=1754
+                          ->  Gather Merge (actual time=110.209..110.335 rows=5 loops=1)
+                                Workers Planned: 1
+                                Workers Launched: 1
+                                Buffers: shared hit=1754
+                                ->  Sort (actual time=92.135..92.139 rows=2 loops=2)
+                                      Sort Key: r.section_id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=1754
+                                      Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                      ->  Partial HashAggregate (actual time=92.072..92.075 rows=2 loops=2)
+                                            Group Key: r.section_id
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=1747
+                                            Worker 0:  Batches: 1  Memory Usage: 24kB
+                                            ->  Hash Join (actual time=0.447..61.801 rows=160000 loops=2)
+                                                  Hash Cond: (s.row_id = r.id)
+                                                  Buffers: shared hit=1747
+                                                  ->  Parallel Seq Scan on seats s (actual time=0.014..20.479 rows=160000 loops=2)
+                                                        Buffers: shared hit=1730
+                                                  ->  Hash (actual time=0.395..0.396 rows=1000 loops=2)
+                                                        Buckets: 1024  Batches: 1  Memory Usage: 48kB
+                                                        Buffers: shared hit=14
+                                                        ->  Seq Scan on seat_rows r (actual time=0.018..0.167 rows=1000 loops=2)
+                                                              Filter: (event_id = 1)
+                                                              Buffers: shared hit=14
+              ->  Finalize GroupAggregate (actual time=71.516..71.573 rows=3 loops=1)
+                    Group Key: booking_seats.section_id
+                    Buffers: shared hit=3424
+                    ->  Gather Merge (actual time=71.501..71.557 rows=9 loops=1)
+                          Workers Planned: 2
+                          Workers Launched: 2
+                          Buffers: shared hit=3424
+                          ->  Sort (actual time=44.038..44.040 rows=3 loops=3)
+                                Sort Key: booking_seats.section_id
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=3424
+                                Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                ->  Partial HashAggregate (actual time=43.970..43.971 rows=3 loops=3)
+                                      Group Key: booking_seats.section_id
+                                      Batches: 1  Memory Usage: 24kB
+                                      Buffers: shared hit=3410
+                                      Worker 0:  Batches: 1  Memory Usage: 24kB
+                                      Worker 1:  Batches: 1  Memory Usage: 24kB
+                                      ->  Parallel Seq Scan on booking_seats (actual time=0.016..25.283 rows=96970 loops=3)
+                                            Filter: (active AND (sold_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (sold_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                            Rows Removed by Filter: 3030
+                                            Buffers: shared hit=3410
+        ->  Finalize GroupAggregate (actual time=44.901..52.760 rows=3 loops=1)
+              Group Key: booking_seats_1.section_id
+              Buffers: shared hit=3424
+              ->  Gather Merge (actual time=44.887..52.740 rows=3 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=3424
+                    ->  Sort (actual time=13.338..13.340 rows=1 loops=3)
+                          Sort Key: booking_seats_1.section_id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=3424
+                          Worker 0:  Sort Method: quicksort  Memory: 25kB
+                          Worker 1:  Sort Method: quicksort  Memory: 25kB
+                          ->  Partial HashAggregate (actual time=13.287..13.289 rows=1 loops=3)
+                                Group Key: booking_seats_1.section_id
+                                Batches: 1  Memory Usage: 24kB
+                                Buffers: shared hit=3410
+                                Worker 0:  Batches: 1  Memory Usage: 24kB
+                                Worker 1:  Batches: 1  Memory Usage: 24kB
+                                ->  Parallel Seq Scan on booking_seats booking_seats_1 (actual time=0.006..12.524 rows=3030 loops=3)
+                                      Filter: ((cancelled_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (cancelled_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                      Rows Removed by Filter: 96970
+                                      Buffers: shared hit=3410
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.779 ms
+Execution Time: 235.138 ms
+
+## Booking list, page 1
+
+Subquery Scan on page (actual time=112.508..121.020 rows=25 loops=1)
+  Buffers: shared hit=4488
+  ->  Limit (actual time=112.357..120.176 rows=25 loops=1)
+        Buffers: shared hit=4146
+        ->  Gather Merge (actual time=112.355..120.165 rows=25 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=4146
+              ->  Sort (actual time=89.661..89.665 rows=17 loops=3)
+                    Sort Key: b.created_at DESC, b.id DESC
+                    Sort Method: top-N heapsort  Memory: 28kB
+                    Buffers: shared hit=4146
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 28kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 28kB
+                    ->  Hash Join (actual time=11.760..62.884 rows=66667 loops=3)
+                          Hash Cond: (b.user_id = u.id)
+                          Buffers: shared hit=4058
+                          ->  Parallel Seq Scan on bookings b (actual time=0.024..20.665 rows=66667 loops=3)
+                                Filter: ((created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                Buffers: shared hit=3278
+                          ->  Hash (actual time=11.354..11.355 rows=20001 loops=3)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1425kB
+                                Buffers: shared hit=684
+                                ->  Seq Scan on "User" u (actual time=0.033..3.952 rows=20001 loops=3)
+                                      Buffers: shared hit=684
+  SubPlan 1
+    ->  Aggregate (actual time=0.032..0.032 rows=1 loops=25)
+          Buffers: shared hit=342
+          ->  Sort (actual time=0.022..0.023 rows=2 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=342
+                ->  Nested Loop (actual time=0.010..0.014 rows=2 loops=25)
+                      Buffers: shared hit=342
+                      ->  Nested Loop (actual time=0.007..0.009 rows=2 loops=25)
+                            Buffers: shared hit=228
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.003..0.004 rows=2 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.002..0.002 rows=1 loops=38)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=152
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.002..0.002 rows=1 loops=38)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=114
+Planning:
+  Buffers: shared hit=38
+Planning Time: 1.195 ms
+Execution Time: 121.633 ms
+
+## Booking list, search by email
+
+Subquery Scan on page (actual time=47.524..55.076 rows=25 loops=1)
+  Buffers: shared hit=4481
+  ->  Limit (actual time=47.264..53.938 rows=25 loops=1)
+        Buffers: shared hit=4146
+        ->  Gather Merge (actual time=47.261..53.928 rows=25 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=4146
+              ->  Sort (actual time=29.761..29.766 rows=20 loops=3)
+                    Sort Key: b.created_at DESC, b.id DESC
+                    Sort Method: top-N heapsort  Memory: 28kB
+                    Buffers: shared hit=4146
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 28kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 28kB
+                    ->  Hash Join (actual time=4.525..29.422 rows=370 loops=3)
+                          Hash Cond: (b.user_id = u.id)
+                          Buffers: shared hit=4058
+                          ->  Parallel Seq Scan on bookings b (actual time=0.013..18.011 rows=66667 loops=3)
+                                Filter: ((created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                Buffers: shared hit=3278
+                          ->  Hash (actual time=4.228..4.229 rows=111 loops=3)
+                                Buckets: 1024  Batches: 1  Memory Usage: 15kB
+                                Buffers: shared hit=684
+                                ->  Seq Scan on "User" u (actual time=0.048..4.180 rows=111 loops=3)
+                                      Filter: (email ~~ '%load123%'::text)
+                                      Rows Removed by Filter: 19890
+                                      Buffers: shared hit=684
+  SubPlan 1
+    ->  Aggregate (actual time=0.044..0.044 rows=1 loops=25)
+          Buffers: shared hit=335
+          ->  Sort (actual time=0.034..0.034 rows=1 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=335
+                ->  Nested Loop (actual time=0.021..0.023 rows=1 loops=25)
+                      Buffers: shared hit=335
+                      ->  Nested Loop (actual time=0.017..0.018 rows=1 loops=25)
+                            Buffers: shared hit=224
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.007..0.007 rows=1 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.007..0.007 rows=1 loops=37)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=148
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.002..0.002 rows=1 loops=37)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=111
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.860 ms
+Execution Time: 55.293 ms
+
+## Booking list, page 5,000 with OFFSET (not used in the app)
+
+Subquery Scan on page (actual time=250.753..259.829 rows=25 loops=1)
+  Buffers: shared hit=4481, temp read=1146 written=1415
+  ->  Limit (actual time=250.479..259.288 rows=25 loops=1)
+        Buffers: shared hit=4146, temp read=1146 written=1415
+        ->  Gather Merge (actual time=215.365..251.976 rows=125000 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=4146, temp read=1146 written=1415
+              ->  Sort (actual time=157.940..163.771 rows=42161 loops=3)
+                    Sort Key: b.created_at DESC, b.id DESC
+                    Sort Method: external merge  Disk: 4944kB
+                    Buffers: shared hit=4146, temp read=1146 written=1415
+                    Worker 0:  Sort Method: external merge  Disk: 2960kB
+                    Worker 1:  Sort Method: external merge  Disk: 3384kB
+                    ->  Hash Join (actual time=10.800..68.467 rows=66667 loops=3)
+                          Hash Cond: (b.user_id = u.id)
+                          Buffers: shared hit=4058
+                          ->  Parallel Seq Scan on bookings b (actual time=0.013..20.988 rows=66667 loops=3)
+                                Filter: ((created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                Buffers: shared hit=3278
+                          ->  Hash (actual time=10.534..10.535 rows=20001 loops=3)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1425kB
+                                Buffers: shared hit=684
+                                ->  Seq Scan on "User" u (actual time=0.018..3.789 rows=20001 loops=3)
+                                      Buffers: shared hit=684
+  SubPlan 1
+    ->  Aggregate (actual time=0.020..0.020 rows=1 loops=25)
+          Buffers: shared hit=335
+          ->  Sort (actual time=0.017..0.017 rows=1 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=335
+                ->  Nested Loop (actual time=0.012..0.014 rows=1 loops=25)
+                      Buffers: shared hit=335
+                      ->  Nested Loop (actual time=0.009..0.011 rows=1 loops=25)
+                            Buffers: shared hit=224
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.006..0.006 rows=1 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.002..0.002 rows=1 loops=37)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=148
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.001..0.001 rows=1 loops=37)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=111
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.684 ms
+Execution Time: 261.601 ms
+
+## Sections, 7 days
+
+Sort (actual time=137.355..142.533 rows=3 loops=1)
+  Sort Key: c.sort_order
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=8661
+  ->  Merge Left Join (actual time=137.264..142.525 rows=3 loops=1)
+        Merge Cond: (c.id = booking_seats_1.section_id)
+        Buffers: shared hit=8661
+        ->  Merge Left Join (actual time=102.684..102.809 rows=3 loops=1)
+              Merge Cond: (c.id = booking_seats.section_id)
+              Buffers: shared hit=5179
+              ->  Merge Join (actual time=75.397..75.478 rows=3 loops=1)
+                    Merge Cond: (c.id = r.section_id)
+                    Buffers: shared hit=1755
+                    ->  Sort (actual time=0.013..0.015 rows=3 loops=1)
+                          Sort Key: c.id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on sections c (actual time=0.008..0.009 rows=3 loops=1)
+                                Filter: (event_id = 1)
+                                Buffers: shared hit=1
+                    ->  Finalize GroupAggregate (actual time=75.378..75.455 rows=3 loops=1)
+                          Group Key: r.section_id
+                          Buffers: shared hit=1754
+                          ->  Gather Merge (actual time=75.370..75.446 rows=5 loops=1)
+                                Workers Planned: 1
+                                Workers Launched: 1
+                                Buffers: shared hit=1754
+                                ->  Sort (actual time=64.532..64.535 rows=2 loops=2)
+                                      Sort Key: r.section_id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=1754
+                                      Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                      ->  Partial HashAggregate (actual time=64.506..64.509 rows=2 loops=2)
+                                            Group Key: r.section_id
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=1747
+                                            Worker 0:  Batches: 1  Memory Usage: 24kB
+                                            ->  Hash Join (actual time=0.323..42.917 rows=160000 loops=2)
+                                                  Hash Cond: (s.row_id = r.id)
+                                                  Buffers: shared hit=1747
+                                                  ->  Parallel Seq Scan on seats s (actual time=0.005..12.939 rows=160000 loops=2)
+                                                        Buffers: shared hit=1730
+                                                  ->  Hash (actual time=0.296..0.297 rows=1000 loops=2)
+                                                        Buckets: 1024  Batches: 1  Memory Usage: 48kB
+                                                        Buffers: shared hit=14
+                                                        ->  Seq Scan on seat_rows r (actual time=0.008..0.123 rows=1000 loops=2)
+                                                              Filter: (event_id = 1)
+                                                              Buffers: shared hit=14
+              ->  Finalize GroupAggregate (actual time=27.282..27.325 rows=3 loops=1)
+                    Group Key: booking_seats.section_id
+                    Buffers: shared hit=3424
+                    ->  Gather Merge (actual time=27.274..27.317 rows=9 loops=1)
+                          Workers Planned: 2
+                          Workers Launched: 2
+                          Buffers: shared hit=3424
+                          ->  Sort (actual time=11.749..11.750 rows=3 loops=3)
+                                Sort Key: booking_seats.section_id
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=3424
+                                Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                ->  Partial HashAggregate (actual time=11.716..11.717 rows=3 loops=3)
+                                      Group Key: booking_seats.section_id
+                                      Batches: 1  Memory Usage: 24kB
+                                      Buffers: shared hit=3410
+                                      Worker 0:  Batches: 1  Memory Usage: 24kB
+                                      Worker 1:  Batches: 1  Memory Usage: 24kB
+                                      ->  Parallel Seq Scan on booking_seats (actual time=7.025..10.558 rows=8485 loops=3)
+                                            Filter: (active AND (sold_at >= '2026-11-30 18:00:00+00'::timestamp with time zone) AND (sold_at < '2026-12-07 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                            Rows Removed by Filter: 91515
+                                            Buffers: shared hit=3410
+        ->  Finalize GroupAggregate (actual time=34.564..39.695 rows=3 loops=1)
+              Group Key: booking_seats_1.section_id
+              Buffers: shared hit=3482
+              ->  Gather Merge (actual time=34.509..39.686 rows=3 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=3482
+                    ->  Partial GroupAggregate (actual time=9.639..9.678 rows=1 loops=3)
+                          Group Key: booking_seats_1.section_id
+                          Buffers: shared hit=3482
+                          ->  Sort (actual time=9.631..9.646 rows=265 loops=3)
+                                Sort Key: booking_seats_1.section_id
+                                Sort Method: quicksort  Memory: 43kB
+                                Buffers: shared hit=3482
+                                Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                ->  Parallel Seq Scan on booking_seats booking_seats_1 (actual time=7.195..9.443 rows=265 loops=3)
+                                      Filter: ((cancelled_at >= '2026-11-30 18:00:00+00'::timestamp with time zone) AND (cancelled_at < '2026-12-07 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                      Rows Removed by Filter: 99735
+                                      Buffers: shared hit=3410
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.537 ms
+Execution Time: 142.719 ms
+
+## Booking list, page 5,000 with our cursor
+
+Subquery Scan on page (actual time=57.249..64.719 rows=25 loops=1)
+  Buffers: shared hit=4423
+  ->  Limit (actual time=57.117..64.033 rows=25 loops=1)
+        Buffers: shared hit=4088
+        ->  Gather Merge (actual time=57.115..64.026 rows=25 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=4088
+              ->  Sort (actual time=40.900..40.905 rows=17 loops=3)
+                    Sort Key: b.created_at DESC, b.id DESC
+                    Sort Method: top-N heapsort  Memory: 28kB
+                    Buffers: shared hit=4088
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 28kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 28kB
+                    ->  Hash Join (actual time=7.316..33.569 rows=25008 loops=3)
+                          Hash Cond: (b.user_id = u.id)
+                          Buffers: shared hit=4058
+                          ->  Parallel Seq Scan on bookings b (actual time=0.013..16.511 rows=25008 loops=3)
+                                Filter: ((created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1) AND (ROW(created_at, id) < ROW('2026-10-30 18:14:24+00'::timestamp with time zone, 75026)))
+                                Rows Removed by Filter: 41658
+                                Buffers: shared hit=3278
+                          ->  Hash (actual time=7.082..7.083 rows=20001 loops=3)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1425kB
+                                Buffers: shared hit=684
+                                ->  Seq Scan on "User" u (actual time=0.016..2.694 rows=20001 loops=3)
+                                      Buffers: shared hit=684
+  SubPlan 1
+    ->  Aggregate (actual time=0.026..0.026 rows=1 loops=25)
+          Buffers: shared hit=335
+          ->  Sort (actual time=0.018..0.019 rows=1 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=335
+                ->  Nested Loop (actual time=0.008..0.010 rows=1 loops=25)
+                      Buffers: shared hit=335
+                      ->  Nested Loop (actual time=0.006..0.007 rows=1 loops=25)
+                            Buffers: shared hit=224
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.003..0.004 rows=1 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.002..0.002 rows=1 loops=37)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=148
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.001..0.001 rows=1 loops=37)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=111
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.667 ms
+Execution Time: 65.135 ms
+
+# AFTER: with the report indexes
+
+## Daily sales, 92 days
+
+Sort (actual time=36.234..36.240 rows=92 loops=1)
+  Sort Key: (to_char(day.day, 'YYYY-MM-DD'::text))
+  Sort Method: quicksort  Memory: 28kB
+  Buffers: shared hit=1262
+  ->  Nested Loop (actual time=0.524..36.189 rows=92 loops=1)
+        Buffers: shared hit=1262
+        ->  Function Scan on generate_series day (actual time=0.034..0.053 rows=92 loops=1)
+        ->  Aggregate (actual time=0.391..0.391 rows=1 loops=92)
+              Buffers: shared hit=1262
+              ->  Index Only Scan using report_daily_sales on bookings (actual time=0.005..0.225 rows=2174 loops=92)
+                    Index Cond: ((event_id = 1) AND (paid_at >= (day.day AT TIME ZONE 'Asia/Dhaka'::text)) AND (paid_at < ((day.day + '1 day'::interval) AT TIME ZONE 'Asia/Dhaka'::text)))
+                    Heap Fetches: 0
+                    Buffers: shared hit=1262
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.252 ms
+Execution Time: 36.331 ms
+
+## Daily sales, 7 days
+
+Sort (actual time=2.825..2.826 rows=7 loops=1)
+  Sort Key: (to_char(day.day, 'YYYY-MM-DD'::text))
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=108
+  ->  Nested Loop (actual time=0.454..2.815 rows=7 loops=1)
+        Buffers: shared hit=108
+        ->  Function Scan on generate_series day (actual time=0.029..0.031 rows=7 loops=1)
+        ->  Aggregate (actual time=0.396..0.396 rows=1 loops=7)
+              Buffers: shared hit=108
+              ->  Index Only Scan using report_daily_sales on bookings (actual time=0.009..0.241 rows=2500 loops=7)
+                    Index Cond: ((event_id = 1) AND (paid_at >= (day.day AT TIME ZONE 'Asia/Dhaka'::text)) AND (paid_at < ((day.day + '1 day'::interval) AT TIME ZONE 'Asia/Dhaka'::text)))
+                    Heap Fetches: 0
+                    Buffers: shared hit=108
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.134 ms
+Execution Time: 2.884 ms
+
+## Sections, 92 days
+
+Sort (actual time=131.639..136.433 rows=3 loops=1)
+  Sort Key: c.sort_order
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=5226
+  ->  Hash Left Join (actual time=131.599..136.421 rows=3 loops=1)
+        Hash Cond: (c.id = refunds.section_id)
+        Buffers: shared hit=5226
+        ->  Merge Left Join (actual time=127.822..132.635 rows=3 loops=1)
+              Merge Cond: (c.id = booking_seats.section_id)
+              Buffers: shared hit=5179
+              ->  Merge Join (actual time=78.195..78.342 rows=3 loops=1)
+                    Merge Cond: (c.id = r.section_id)
+                    Buffers: shared hit=1755
+                    ->  Sort (actual time=0.023..0.025 rows=3 loops=1)
+                          Sort Key: c.id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on sections c (actual time=0.012..0.013 rows=3 loops=1)
+                                Filter: (event_id = 1)
+                                Buffers: shared hit=1
+                    ->  Finalize GroupAggregate (actual time=78.168..78.308 rows=3 loops=1)
+                          Group Key: r.section_id
+                          Buffers: shared hit=1754
+                          ->  Gather Merge (actual time=78.162..78.298 rows=5 loops=1)
+                                Workers Planned: 1
+                                Workers Launched: 1
+                                Buffers: shared hit=1754
+                                ->  Sort (actual time=66.516..66.519 rows=2 loops=2)
+                                      Sort Key: r.section_id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=1754
+                                      Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                      ->  Partial HashAggregate (actual time=66.487..66.491 rows=2 loops=2)
+                                            Group Key: r.section_id
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=1747
+                                            Worker 0:  Batches: 1  Memory Usage: 24kB
+                                            ->  Hash Join (actual time=0.386..44.956 rows=160000 loops=2)
+                                                  Hash Cond: (s.row_id = r.id)
+                                                  Buffers: shared hit=1747
+                                                  ->  Parallel Seq Scan on seats s (actual time=0.007..14.979 rows=160000 loops=2)
+                                                        Buffers: shared hit=1730
+                                                  ->  Hash (actual time=0.328..0.329 rows=1000 loops=2)
+                                                        Buckets: 1024  Batches: 1  Memory Usage: 48kB
+                                                        Buffers: shared hit=14
+                                                        ->  Seq Scan on seat_rows r (actual time=0.014..0.140 rows=1000 loops=2)
+                                                              Filter: (event_id = 1)
+                                                              Buffers: shared hit=14
+              ->  Finalize GroupAggregate (actual time=49.621..54.283 rows=3 loops=1)
+                    Group Key: booking_seats.section_id
+                    Buffers: shared hit=3424
+                    ->  Gather Merge (actual time=49.613..54.273 rows=9 loops=1)
+                          Workers Planned: 2
+                          Workers Launched: 2
+                          Buffers: shared hit=3424
+                          ->  Sort (actual time=33.089..33.091 rows=3 loops=3)
+                                Sort Key: booking_seats.section_id
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=3424
+                                Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                ->  Partial HashAggregate (actual time=33.040..33.041 rows=3 loops=3)
+                                      Group Key: booking_seats.section_id
+                                      Batches: 1  Memory Usage: 24kB
+                                      Buffers: shared hit=3410
+                                      Worker 0:  Batches: 1  Memory Usage: 24kB
+                                      Worker 1:  Batches: 1  Memory Usage: 24kB
+                                      ->  Parallel Seq Scan on booking_seats (actual time=0.010..19.091 rows=96970 loops=3)
+                                            Filter: (active AND (sold_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (sold_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (event_id = 1))
+                                            Rows Removed by Filter: 3030
+                                            Buffers: shared hit=3410
+        ->  Hash (actual time=3.719..3.722 rows=3 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=47
+              ->  Subquery Scan on refunds (actual time=3.667..3.671 rows=3 loops=1)
+                    Buffers: shared hit=47
+                    ->  HashAggregate (actual time=3.665..3.668 rows=3 loops=1)
+                          Group Key: booking_seats_1.section_id
+                          Batches: 1  Memory Usage: 24kB
+                          Buffers: shared hit=47
+                          ->  Index Only Scan using report_sections_refund on booking_seats booking_seats_1 (actual time=0.107..1.682 rows=9091 loops=1)
+                                Index Cond: ((event_id = 1) AND (cancelled_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (cancelled_at < '2026-12-31 18:00:00+00'::timestamp with time zone))
+                                Heap Fetches: 0
+                                Buffers: shared hit=47
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.637 ms
+Execution Time: 136.648 ms
+
+## Booking list, page 1
+
+Subquery Scan on page (actual time=0.378..0.735 rows=25 loops=1)
+  Buffers: shared hit=421
+  ->  Limit (actual time=0.255..0.387 rows=25 loops=1)
+        Buffers: shared hit=79
+        ->  Nested Loop (actual time=0.254..0.383 rows=25 loops=1)
+              Buffers: shared hit=79
+              ->  Index Scan using report_bookings on bookings b (actual time=0.025..0.029 rows=25 loops=1)
+                    Index Cond: ((event_id = 1) AND (created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone))
+                    Buffers: shared hit=4
+              ->  Memoize (actual time=0.014..0.014 rows=1 loops=25)
+                    Cache Key: b.user_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 25  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+                    Buffers: shared hit=75
+                    ->  Index Scan using "User_pkey" on "User" u (actual time=0.005..0.005 rows=1 loops=25)
+                          Index Cond: (id = b.user_id)
+                          Buffers: shared hit=75
+  SubPlan 1
+    ->  Aggregate (actual time=0.013..0.013 rows=1 loops=25)
+          Buffers: shared hit=342
+          ->  Sort (actual time=0.012..0.012 rows=2 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=342
+                ->  Nested Loop (actual time=0.008..0.010 rows=2 loops=25)
+                      Buffers: shared hit=342
+                      ->  Nested Loop (actual time=0.004..0.005 rows=2 loops=25)
+                            Buffers: shared hit=228
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.002..0.002 rows=2 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.002..0.002 rows=1 loops=38)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=152
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.003..0.003 rows=1 loops=38)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=114
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.858 ms
+Execution Time: 0.877 ms
+
+## Booking list, search by email
+
+Subquery Scan on page (actual time=0.811..13.740 rows=25 loops=1)
+  Buffers: shared hit=14076
+  ->  Limit (actual time=0.715..13.185 rows=25 loops=1)
+        Buffers: shared hit=13741
+        ->  Nested Loop (actual time=0.714..13.178 rows=25 loops=1)
+              Buffers: shared hit=13741
+              ->  Index Scan using report_bookings on bookings b (actual time=0.023..0.903 rows=4547 loops=1)
+                    Index Cond: ((event_id = 1) AND (created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone))
+                    Buffers: shared hit=100
+              ->  Memoize (actual time=0.002..0.002 rows=0 loops=4547)
+                    Cache Key: b.user_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 4547  Evictions: 0  Overflows: 0  Memory Usage: 304kB
+                    Buffers: shared hit=13641
+                    ->  Index Scan using "User_pkey" on "User" u (actual time=0.002..0.002 rows=0 loops=4547)
+                          Index Cond: (id = b.user_id)
+                          Filter: (email ~~ '%load123%'::text)
+                          Rows Removed by Filter: 1
+                          Buffers: shared hit=13641
+  SubPlan 1
+    ->  Aggregate (actual time=0.021..0.021 rows=1 loops=25)
+          Buffers: shared hit=335
+          ->  Sort (actual time=0.019..0.019 rows=1 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=335
+                ->  Nested Loop (actual time=0.014..0.016 rows=1 loops=25)
+                      Buffers: shared hit=335
+                      ->  Nested Loop (actual time=0.011..0.012 rows=1 loops=25)
+                            Buffers: shared hit=224
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.004..0.005 rows=1 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.004..0.004 rows=1 loops=37)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=148
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.002..0.002 rows=1 loops=37)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=111
+Planning:
+  Buffers: shared hit=39
+Planning Time: 0.840 ms
+Execution Time: 13.997 ms
+
+## Booking list, page 5,000 with OFFSET (not used in the app)
+
+Subquery Scan on page (actual time=124.028..124.236 rows=25 loops=1)
+  Buffers: shared hit=63003
+  ->  Limit (actual time=123.871..123.892 rows=25 loops=1)
+        Buffers: shared hit=62668
+        ->  Nested Loop (actual time=0.284..117.400 rows=125000 loops=1)
+              Buffers: shared hit=62668
+              ->  Index Scan using report_bookings on bookings b (actual time=0.050..22.339 rows=125000 loops=1)
+                    Index Cond: ((event_id = 1) AND (created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone))
+                    Buffers: shared hit=2668
+              ->  Memoize (actual time=0.000..0.000 rows=1 loops=125000)
+                    Cache Key: b.user_id
+                    Cache Mode: logical
+                    Hits: 105000  Misses: 20000  Evictions: 0  Overflows: 0  Memory Usage: 2497kB
+                    Buffers: shared hit=60000
+                    ->  Index Scan using "User_pkey" on "User" u (actual time=0.001..0.001 rows=1 loops=20000)
+                          Index Cond: (id = b.user_id)
+                          Buffers: shared hit=60000
+  SubPlan 1
+    ->  Aggregate (actual time=0.013..0.013 rows=1 loops=25)
+          Buffers: shared hit=335
+          ->  Sort (actual time=0.011..0.012 rows=1 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=335
+                ->  Nested Loop (actual time=0.007..0.009 rows=1 loops=25)
+                      Buffers: shared hit=335
+                      ->  Nested Loop (actual time=0.005..0.006 rows=1 loops=25)
+                            Buffers: shared hit=224
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.003..0.003 rows=1 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.001..0.001 rows=1 loops=37)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=148
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.001..0.001 rows=1 loops=37)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=111
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.628 ms
+Execution Time: 124.614 ms
+
+## Sections, 7 days
+
+Sort (actual time=79.359..79.457 rows=3 loops=1)
+  Sort Key: c.sort_order
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1892
+  ->  Hash Left Join (actual time=79.334..79.448 rows=3 loops=1)
+        Hash Cond: (c.id = sold.section_id)
+        Buffers: shared hit=1892
+        ->  Merge Join (actual time=72.666..72.775 rows=3 loops=1)
+              Merge Cond: (c.id = r.section_id)
+              Buffers: shared hit=1762
+              ->  Sort (actual time=0.283..0.287 rows=3 loops=1)
+                    Sort Key: c.id
+                    Sort Method: quicksort  Memory: 25kB
+                    Buffers: shared hit=8
+                    ->  Hash Left Join (actual time=0.277..0.281 rows=3 loops=1)
+                          Hash Cond: (c.id = refunds.section_id)
+                          Buffers: shared hit=8
+                          ->  Seq Scan on sections c (actual time=0.009..0.010 rows=3 loops=1)
+                                Filter: (event_id = 1)
+                                Buffers: shared hit=1
+                          ->  Hash (actual time=0.259..0.261 rows=3 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                Buffers: shared hit=7
+                                ->  Subquery Scan on refunds (actual time=0.247..0.249 rows=3 loops=1)
+                                      Buffers: shared hit=7
+                                      ->  HashAggregate (actual time=0.246..0.248 rows=3 loops=1)
+                                            Group Key: booking_seats.section_id
+                                            Batches: 1  Memory Usage: 24kB
+                                            Buffers: shared hit=7
+                                            ->  Index Only Scan using report_sections_refund on booking_seats (actual time=0.029..0.144 rows=795 loops=1)
+                                                  Index Cond: ((event_id = 1) AND (cancelled_at >= '2026-11-30 18:00:00+00'::timestamp with time zone) AND (cancelled_at < '2026-12-07 18:00:00+00'::timestamp with time zone))
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=7
+              ->  Finalize GroupAggregate (actual time=72.379..72.478 rows=3 loops=1)
+                    Group Key: r.section_id
+                    Buffers: shared hit=1754
+                    ->  Gather Merge (actual time=72.375..72.470 rows=5 loops=1)
+                          Workers Planned: 1
+                          Workers Launched: 1
+                          Buffers: shared hit=1754
+                          ->  Sort (actual time=62.121..62.124 rows=2 loops=2)
+                                Sort Key: r.section_id
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=1754
+                                Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                ->  Partial HashAggregate (actual time=62.094..62.096 rows=2 loops=2)
+                                      Group Key: r.section_id
+                                      Batches: 1  Memory Usage: 24kB
+                                      Buffers: shared hit=1747
+                                      Worker 0:  Batches: 1  Memory Usage: 24kB
+                                      ->  Hash Join (actual time=0.867..41.398 rows=160000 loops=2)
+                                            Hash Cond: (s.row_id = r.id)
+                                            Buffers: shared hit=1747
+                                            ->  Parallel Seq Scan on seats s (actual time=0.006..12.402 rows=160000 loops=2)
+                                                  Buffers: shared hit=1730
+                                            ->  Hash (actual time=0.562..0.563 rows=1000 loops=2)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 48kB
+                                                  Buffers: shared hit=14
+                                                  ->  Seq Scan on seat_rows r (actual time=0.015..0.131 rows=1000 loops=2)
+                                                        Filter: (event_id = 1)
+                                                        Buffers: shared hit=14
+        ->  Hash (actual time=6.615..6.616 rows=3 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=130
+              ->  Subquery Scan on sold (actual time=6.590..6.592 rows=3 loops=1)
+                    Buffers: shared hit=130
+                    ->  HashAggregate (actual time=6.588..6.590 rows=3 loops=1)
+                          Group Key: booking_seats_1.section_id
+                          Batches: 1  Memory Usage: 24kB
+                          Buffers: shared hit=130
+                          ->  Index Only Scan using report_sections_sold on booking_seats booking_seats_1 (actual time=0.035..3.187 rows=25455 loops=1)
+                                Index Cond: ((event_id = 1) AND (sold_at >= '2026-11-30 18:00:00+00'::timestamp with time zone) AND (sold_at < '2026-12-07 18:00:00+00'::timestamp with time zone))
+                                Heap Fetches: 0
+                                Buffers: shared hit=130
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.502 ms
+Execution Time: 79.674 ms
+
+## Booking list, page 5,000 with our cursor
+
+Subquery Scan on page (actual time=0.501..0.822 rows=25 loops=1)
+  Buffers: shared hit=414
+  ->  Limit (actual time=0.372..0.490 rows=25 loops=1)
+        Buffers: shared hit=79
+        ->  Nested Loop (actual time=0.371..0.486 rows=25 loops=1)
+              Buffers: shared hit=79
+              ->  Index Scan using report_bookings on bookings b (actual time=0.018..0.021 rows=25 loops=1)
+                    Index Cond: ((event_id = 1) AND (created_at >= '2026-09-30 18:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-31 18:00:00+00'::timestamp with time zone) AND (ROW(created_at, id) < ROW('2026-10-30 18:14:24+00'::timestamp with time zone, 75026)))
+                    Buffers: shared hit=4
+              ->  Memoize (actual time=0.018..0.018 rows=1 loops=25)
+                    Cache Key: b.user_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 25  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+                    Buffers: shared hit=75
+                    ->  Index Scan using "User_pkey" on "User" u (actual time=0.006..0.006 rows=1 loops=25)
+                          Index Cond: (id = b.user_id)
+                          Buffers: shared hit=75
+  SubPlan 1
+    ->  Aggregate (actual time=0.012..0.013 rows=1 loops=25)
+          Buffers: shared hit=335
+          ->  Sort (actual time=0.011..0.011 rows=1 loops=25)
+                Sort Key: r.label, s.number
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=335
+                ->  Nested Loop (actual time=0.007..0.009 rows=1 loops=25)
+                      Buffers: shared hit=335
+                      ->  Nested Loop (actual time=0.006..0.007 rows=1 loops=25)
+                            Buffers: shared hit=224
+                            ->  Index Only Scan using booking_seats_booking_id_seat_id_key on booking_seats bs (actual time=0.003..0.003 rows=1 loops=25)
+                                  Index Cond: (booking_id = page.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=76
+                            ->  Index Scan using seats_pkey on seats s (actual time=0.002..0.002 rows=1 loops=37)
+                                  Index Cond: (id = bs.seat_id)
+                                  Buffers: shared hit=148
+                      ->  Index Scan using seat_rows_pkey on seat_rows r (actual time=0.001..0.001 rows=1 loops=37)
+                            Index Cond: (id = s.row_id)
+                            Buffers: shared hit=111
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.556 ms
+Execution Time: 1.055 ms
