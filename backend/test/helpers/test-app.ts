@@ -9,7 +9,7 @@ import { RedisService } from '../../src/common/redis.js';
 import { EventsService } from '../../src/events/events.service.js';
 import { sign } from '../../src/payments/signature.js';
 import { winterConcert } from '../../src/scripts/sample-event.js';
-import { resetDatabase } from './database.js';
+import { resetDatabase } from '../../src/scripts/database.js';
 
 // time moves only when a test moves it
 export class FakeClock extends Clock {
