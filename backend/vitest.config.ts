@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  test: {    globals: true,
+  test: {
+    globals: true,
     include: ['src/**/*.spec.ts', 'test/**/*.test.ts'],
     setupFiles: ['test/helpers/environment.ts'],
     testTimeout: 20_000,
